@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>محمد البشير</title>
+<meta name="description" content="كارت محمد البشير، شركة عبد الله محمد بن سعيدان وأولاده العقارية">
+<meta name="theme-color" content="#ecc65c">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ecc65c;--ink:#0b3f52;--btn:#0b4a60;--btnink:#fff;--soft:rgba(11,63,82,.12)}
+:root.night{--bg:#06303f;--ink:#fff;--btn:#ecc65c;--btnink:#0b3f52;--soft:rgba(255,255,255,.14)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Alexandria,Tahoma,sans-serif;transition:background 1.2s,color .8s}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}
+canvas:active{cursor:grabbing}
+button,a{font:inherit;color:inherit;border:0;background:var(--soft);cursor:pointer;min-height:48px;border-radius:14px;text-decoration:none;transition:background .3s,transform .12s}
+button:active,.links a:active{transform:scale(.96)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.top{position:fixed;z-index:2;inset-inline-end:16px;top:calc(14px + env(safe-area-inset-top));display:flex;gap:8px}
+.top button{width:48px;display:grid;place-items:center;font-weight:500}
+.panel{position:fixed;z-index:2;inset-inline:0;bottom:0;padding:0 16px calc(18px + env(safe-area-inset-bottom));max-width:460px;margin:auto}
+.who{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+h1{margin:0;font-size:46px;line-height:1.2;font-weight:700}
+.who p{margin:10px 0 0}
+.who .org{opacity:.85;margin-top:2px}
+.links{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px}
+.links>*{grid-column:span 3}.links>:nth-child(n+5),.six>*{grid-column:span 4}
+.links>*{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 4px;font-size:13px;line-height:1.3}
+.links bdi{display:none}
+#save{width:100%;margin-top:8px;background:var(--btn);color:var(--btnink);font-weight:700;display:flex;gap:10px;align-items:center;justify-content:center;min-height:54px}
+#toast{position:fixed;z-index:5;top:calc(76px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-12px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.3s;width:max-content;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media(min-width:860px){
+ .panel{inset-inline:6vw auto;top:0;bottom:0;margin:0;padding:0;width:360px;display:flex;flex-direction:column;justify-content:center}
+ .who{position:static;width:auto;height:auto;clip-path:none;margin-bottom:28px}
+ .links>*,.links>:nth-child(n+5){grid-column:span 6}
+ .links .call,.links .mail,.links .hear{grid-column:span 12}
+ .links>*{flex-direction:row;justify-content:flex-start;gap:14px;padding:12px 18px;font-size:16px;width:100%}
+ .links bdi{display:block;margin-inline-start:auto;font-size:14px;opacity:.85}
+}
+@media(max-height:520px) and (max-width:859px){.links>*{padding:4px;min-height:44px}.links svg{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" role="img" aria-label="كارت شخصي مجسم تطلع منه مدينة"></canvas>
+
+<div class="top">
+  <button id="share" aria-label="مشاركة"><svg viewBox="0 0 24 24"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
+  <button id="sun" aria-label="ليل ونهار"></button>
+  <button id="lang">EN</button>
+</div>
+
+<main class="panel">
+  <div class="who"><h1 id="name"></h1><p id="dept"></p><p class="org" id="org"></p></div>
+  <div class="links" id="links"></div>
+  <button id="save"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M19 8v6M16 11h6"/></svg><span></span></button>
+</main>
+<div id="toast" role="status"></div>
+
+<script>
+/* ============ البيانات: عدل هنا بس ============ */
+const CARD = {
+  ar: { name: "محمد البشير", title: "مدير إدارة الجودة", dept: "إدارة الجودة", org: "شركة عبد الله محمد بن سعيدان وأولاده العقارية" },
+  en: { name: "Mohamed Bashir", title: "Quality Manager", dept: "Quality Department", org: "Abdullah M. Bin Saedan and Sons Real Estate Co." },
+  phone:    "+966 55 138 4044",                          // مثال: "+966 5x xxx xxxx"
+  whatsapp: "",                          // لو فاضي هياخد رقم الجوال
+  email:    "mohamedmab@bin-saedan.com",
+  site:     "https://bin-saedan.com",
+  linkedin: "https://www.linkedin.com/in/mohamed-bashir-a34b95138",                          // مثال: "https://www.linkedin.com/in/xxxx"
+  audio:    "",                          // ملف صوت جنب الصفحة، مثال: "hello.mp3". لو فاضي الجهاز بيقرا الجملة اللي تحت
+  hello:    "أهلا، أنا محمد البشير، مدير إدارة الجودة في شركة بن سعيدان. سعيد بمعرفتك."
+};
+/* ============================================== */
+</script>
+<script src="logo.js"></script>
+<script src="photo.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), root = document.documentElement;
+const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const T = {
+  ar: { call:'اتصال', wa:'واتساب', mail:'إيميل', qr:'الكود', back:'رجوع', save:'احفظ جهة الاتصال', copied:'الرابط اتنسخ', site:'الموقع', li:'لينكد إن', hear:'اسمعني', stop:'إيقاف', mute:'الجهاز ده مش بيدعم الصوت العربي', none:'البيان ده لسه ما اتضافش', local:'المشاركة هتشتغل بعد رفع الكارت على رابط', saved:'افتح الملف واضغط حفظ', scan:'وجه الكاميرا هنا لحفظ الرقم', other:'EN' },
+  en: { call:'Call', wa:'WhatsApp', mail:'Email', qr:'QR code', back:'Back', save:'Save contact', copied:'Link copied', site:'Website', li:'LinkedIn', hear:'Hear me', stop:'Stop', mute:'No Arabic voice on this device', none:'Not added yet', local:'Sharing works once the card is online', saved:'Open the file and tap save', scan:'Scan to save my contact', other:'ع' }
+};
+let lang = 'ar', night = (h => h >= 18 || h < 6)(new Date().getHours()), qrOn = false;
+const digits = s => s.replace(/\D/g, '');
+const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600); };
+
+/* ---------- voice: the city moves with it ---------- */
+const talk = { on: false, level: 0, el: null, an: null };
+const hush = () => { talk.on = false; if (talk.el) { talk.el.pause(); talk.el.currentTime = 0; } if (window.speechSynthesis) speechSynthesis.cancel(); paint(); };
+function hear() {
+  if (talk.on) return hush();
+  if (qrOn) qrOn = false;
+  const fail = () => { hush(); toast(T[lang].mute); };
+  if (CARD.audio) {
+    if (!talk.el) {
+      talk.el = new Audio(CARD.audio); talk.el.onended = hush;
+      if (location.protocol !== 'file:') try { const a = new (window.AudioContext || window.webkitAudioContext)(); talk.an = a.createAnalyser(); talk.an.fftSize = 256; a.createMediaElementSource(talk.el).connect(talk.an); talk.an.connect(a.destination); talk.ctx = a; } catch (e) { talk.an = null; }
+    }
+    if (talk.ctx) talk.ctx.resume();
+    talk.el.play().catch(fail);
+  } else {
+    if (!window.speechSynthesis) return fail();
+    const vs = speechSynthesis.getVoices(), v = vs.find(v => /^ar/i.test(v.lang));
+    if (vs.length && !v) return fail();
+    const u = new SpeechSynthesisUtterance(CARD.hello); u.lang = 'ar-SA'; if (v) u.voice = v; u.rate = .95; u.onend = hush; u.onerror = e => { if (talk.on && !/cancel|interrupt/.test(e.error)) fail(); };
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }
+  talk.on = true; paint();
+}
+if (window.speechSynthesis) speechSynthesis.getVoices();
+
+/* ---------- panel ---------- */
+const I = {
+  site:'<circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c5 5.500 5 13.500 0 19M12 2.5c-5 5.500-5 13.500 0 19"/>',
+  li:'<rect x="3" y="3" width="18" height="18" rx="3.500"/><path d="M7.500 10.500V17M7.500 7.300v.01M11.500 17v-6.500M11.500 13.500c0-3.800 5-3.800 5 0V17"/>',
+  hear:'<path d="M11 5 6.500 9H3v6h3.500L11 19zM15 9a4.500 4.500 0 0 1 0 6M18 6a9 9 0 0 1 0 12"/>',
+  call:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.8 2z"/>',
+  wa:'<path d="M3 21l1.7-5A9 9 0 1 1 8 19.400z"/><path d="M9 9c0 3.500 2.500 6 6 6l1-2-2-1-1 .8c-.9-.4-1.400-.9-1.800-1.800L12 10l-1-2z"/>',
+  mail:'<rect x="2" y="4" width="20" height="16" rx="2.500"/><path d="m3 7 9 6 9-6"/>',
+  qr:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M14 21h.01M18 21h3v-3"/>',
+  sun:'<circle cx="12" cy="12" r="4.500"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.400 1.400M17.600 17.600 19 19M5 19l1.400-1.400M17.600 6.400 19 5"/>',
+  moon:'<path d="M20.500 14A8.500 8.500 0 0 1 10 3.500a8.500 8.500 0 1 0 10.500 10.500z"/>'
+};
+const svg = k => `<svg viewBox="0 0 24 24">${I[k]}</svg>`;
+function paint() {
+  const t = T[lang], c = CARD[lang], wa = CARD.whatsapp || CARD.phone;
+  root.lang = lang; root.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  $('name').textContent = document.title = c.name;
+  $('dept').textContent = c.title || c.dept; $('org').textContent = c.org;
+  $('lang').textContent = t.other; $('lang').setAttribute('aria-label', lang === 'ar' ? 'English' : 'العربية');
+  $('save').querySelector('span').textContent = t.save;
+  $('links').replaceChildren(...[
+    ['call', CARD.phone && 'tel:+' + digits(CARD.phone), CARD.phone],
+    ['mail', CARD.email && 'mailto:' + CARD.email, CARD.email],
+    ['wa', wa && 'https://wa.me/' + digits(wa), ''],
+    ['li', CARD.linkedin, ''], ['site', CARD.site, ''], ['qr'], ['hear']
+  ].filter(r => r.length === 1 || r[1]).map(([k, href, val]) => {
+    const e = document.createElement(href ? 'a' : 'button');
+    e.innerHTML = svg(k) + '<span></span><bdi dir="ltr"></bdi>';
+    e.children[1].textContent = k === 'qr' && qrOn ? t.back : k === 'hear' && talk.on ? t.stop : t[k];
+    e.children[2].textContent = val || '';
+    if (href) { e.href = href; if (/wa|li|site/.test(k)) { e.target = '_blank'; e.rel = 'noopener'; } }
+    else e.onclick = k === 'qr' ? () => { qrOn = !qrOn; paint(); } : k === 'hear' ? hear : () => toast(t.none);
+    e.className = k;
+    return e;
+  }));
+  $('links').classList.toggle('six', $('links').children.length === 6);
+  root.classList.toggle('night', night);
+  $('sun').innerHTML = svg(night ? 'sun' : 'moon');
+  document.querySelector('[name=theme-color]').content = night ? '#06303f' : '#ecc65c';
+}
+$('lang').onclick = () => { lang = lang === 'ar' ? 'en' : 'ar'; paint(); };
+$('sun').onclick = () => { night = !night; paint(); };
+
+/* ---------- contact file ---------- */
+const esc = s => String(s).replace(/([\\,;])/g, '\\$1');
+function vcard(short) {
+  const a = CARD.ar, w = a.name.split(' ');
+  return ['BEGIN:VCARD', 'VERSION:3.0',
+    `N;CHARSET=UTF-8:${esc(w.slice(1).join(' '))};${esc(w[0])};;;`.replace(';CHARSET=UTF-8', ''), 'FN:' + esc(a.name),
+    !short && 'NICKNAME:' + esc(CARD.en.name), 'ORG:' + esc(short ? 'Bin Saedan' : a.org) + (short ? '' : ';' + esc(a.dept)),
+    a.title && 'TITLE:' + esc(a.title), CARD.phone && 'TEL;TYPE=CELL:+' + digits(CARD.phone),
+    CARD.email && 'EMAIL:' + CARD.email, !short && CARD.linkedin && 'URL:' + CARD.linkedin,
+    !short && window.PHOTO && ('PHOTO;ENCODING=b;TYPE=JPEG:' + PHOTO.split(',')[1]).replace(/(.{74})(?=.)/g, '$1\r\n '), CARD.site && 'URL:' + CARD.site, 'END:VCARD'].filter(Boolean).join('\r\n');
+}
+$('save').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([vcard()], { type: 'text/vcard;charset=utf-8' }));
+  a.download = CARD.en.name.replace(/ /g, '-') + '.vcf';
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 9000);
+  toast(T[lang].saved);
+};
+$('share').onclick = async () => {
+  if (location.protocol === 'file:') return toast(T[lang].local);
+  const url = location.href.split('#')[0];
+  try { if (navigator.share) await navigator.share({ title: CARD[lang].name, url }); else { await navigator.clipboard.writeText(url); toast(T[lang].copied); } } catch (e) {}
+};
+paint();
+
+/* ---------- 3D ---------- */
+async function start() {
+  const logo = new Image(); logo.src = LOGO;
+  await Promise.all([logo.decode(), ...['400', '500', '700'].map(w => document.fonts.load(w + ' 40px Alexandria', 'محمد Mo').catch(() => {}))]);
+
+  const R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, alpha: true });
+  R.outputEncoding = THREE.sRGBEncoding; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1, 1, 100);
+  const std = o => new THREE.MeshStandardMaterial({ roughness: .8, ...o });
+  const mesh = (g, m, x = 0, y = 0, z = 0, p) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; p && p.add(o); return o; };
+  const paintTex = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = R.capabilities.getMaxAnisotropy(); return t; };
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+
+  /* lights */
+  const hemi = new THREE.HemisphereLight(0xffffff, 0xe8d9b0, .6), sun = new THREE.DirectionalLight(0xfff1d6, .75);
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .02; sun.shadow.radius = 4;
+  Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 40 });
+  const glow = new THREE.PointLight(0xffc766, 0, 9, 1.6); glow.position.set(0, 1.3, .9);
+  scene.add(hemi, sun, glow);
+  const shade = new THREE.ShadowMaterial({ color: 0x3a2a00, opacity: .3 });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), shade); floor.rotation.x = -Math.PI / 2; floor.position.y = -.35; floor.receiveShadow = true; scene.add(floor);
+
+  /* card: 6 x 8.6, city on the far part, name on the near part */
+  const W = 6, H = 8.6, TH = .16, U = 200, card = new THREE.Group(); scene.add(card);
+  const rr = (w, h, r) => { const s = new THREE.Shape(), x = w / 2, y = h / 2; s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.absarc(x - r, -y + r, r, -Math.PI / 2, 0); s.lineTo(x, y - r); s.absarc(x - r, y - r, r, 0, Math.PI / 2); s.lineTo(-x + r, y); s.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI); s.lineTo(-x, -y + r); s.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5); return s; };
+  const body = new THREE.ExtrudeGeometry(rr(W, H, .38), { depth: TH, bevelEnabled: false, curveSegments: 14 });
+  body.translate(0, 0, -TH / 2); body.rotateX(-Math.PI / 2);
+  mesh(body, [std({ color: 0xffffff }), std({ color: 0xd9a92c, metalness: .35, roughness: .4 })], 0, 0, 0, card);
+  const face = tex => {
+    const g = new THREE.ShapeGeometry(rr(W, H, .38), 14), p = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / W + .5, p.getY(i) / H + .5);
+    g.rotateX(-Math.PI / 2); const m = mesh(g, std({ map: tex, roughness: .9 }), 0, TH / 2 + .006, 0); m.castShadow = false; return m;
+  };
+  const put = (x, s, y, size, w, col, cx = 600, max = 1040) => { x.font = `${w} ${size}px Alexandria,Tahoma,sans-serif`; while (x.measureText(s).width > max) x.font = `${w} ${--size}px Alexandria,Tahoma,sans-serif`; x.fillStyle = col; x.fillText(s, cx, y); };
+  card.add(face(paintTex(1200, 1720, x => {
+    x.fillStyle = '#fff'; x.fillRect(0, 0, 1200, 1720);
+    const box = (l, t, w, h, r, c) => { x.fillStyle = c; x.beginPath(); x.roundRect ? x.roundRect(l, t, w, h, r) : x.rect(l, t, w, h); x.fill(); };
+    box(36, 36, 1128, 1004, 70, '#c3ccd0'); box(100, 100, 1000, 876, 36, '#f1ead9');
+    x.strokeStyle = '#fff'; x.lineWidth = 4; x.setLineDash([22, 18]); x.beginPath(); x.roundRect ? x.roundRect(68, 68, 1064, 940, 52) : x.rect(68, 68, 1064, 940); x.stroke(); x.setLineDash([]);
+    [[120, 800, 330, 156], [760, 800, 320, 156], [480, 820, 250, 136]].forEach(a => box(...a, 22, '#a9c48c'));
+    x.textAlign = 'center'; x.direction = 'rtl';
+    put(x, CARD.ar.name, 1215, 128, 700, '#0b4a60', 440, 720); put(x, CARD.ar.title || CARD.ar.dept, 1304, 58, 500, '#0b4a60', 440, 720);
+    x.direction = 'ltr'; put(x, CARD.en.name, 1398, 58, 700, '#a67a10', 440, 720); put(x, CARD.en.title || CARD.en.dept, 1456, 42, 400, '#0b4a60', 440, 720);
+    x.drawImage(logo, 240, 1525, 400, 400 * logo.height / logo.width);
+  })));
+
+  /* back: QR with the contact itself, works without internet */
+  const back = new THREE.Group(); back.rotation.z = Math.PI; card.add(back);
+  back.add(face(paintTex(1200, 1720, x => {
+    x.fillStyle = '#fff'; x.fillRect(0, 0, 1200, 1720);
+    qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+    const q = qrcode(0, 'M'); q.addData(vcard(true)); q.make();
+    const n = q.getModuleCount(), s = Math.floor(960 / n), o = (1200 - n * s) / 2; x.fillStyle = '#0b3f52';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) x.fillRect(o + c * s, 130 + r * s, s, s);
+    x.textAlign = 'center'; x.direction = 'rtl'; put(x, T.ar.scan, 1225, 56, 700, '#0b4a60'); x.direction = 'ltr'; put(x, T.en.scan, 1300, 40, 400, '#0b4a60');
+    x.drawImage(logo, 350, 1440, 500, 500 * logo.height / logo.width);
+  })));
+
+  /* city */
+  const lit = [], city = new THREE.Group(); city.position.y = TH / 2; card.add(city);
+  const facade = (wall, glass, cols, fin) => {
+    const N = 8, on = Array.from({ length: N * N }, () => rnd() < .55 ? (rnd() < .5 ? '#ffd27a' : '#ffb545') : '#0a1a20');
+    const draw = night => x => { x.fillStyle = night ? '#000' : wall; x.fillRect(0, 0, 256, 256); for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { x.fillStyle = night ? on[r * N + c] : glass; fin ? x.fillRect(c * 32 + 3, r * 32 + 5, 26, 22) : x.fillRect(c * 32 + 8, r * 32 + 7, 16, 19); } };
+    const map = paintTex(256, 256, draw(false)), em = paintTex(256, 256, draw(true));
+    [map, em].forEach(t => t.wrapS = t.wrapT = THREE.RepeatWrapping);
+    const m = std({ map, emissiveMap: em, emissive: 0xffffff, emissiveIntensity: 0, roughness: .55 }); lit.push(m); return m;
+  };
+  const F = [facade('#fffaf0', '#2f7f98', 8), facade('#0f5a73', '#8cc7d6', 8, 1), facade('#e8b93c', '#fff3cf', 8), facade('#ffffff', '#17566c', 8, 1)];
+  const roof = std({ color: 0xfffaf0 }), gold = std({ color: 0xe0ac2b, metalness: .3, roughness: .4 }), teal = std({ color: 0x0b4a60 });
+  const all = [];
+  const site = (x, z, fn) => { const g = new THREE.Group(); g.position.set(x, 0, z); fn(g); city.add(g); all.push(g); return g; };
+  const block = (g, w, h, d, m, y = 0, x = 0, z = 0) => {
+    const b = new THREE.BoxGeometry(w, h, d), uv = b.attributes.uv, k = 1.05;
+    for (let i = 0; i < 24; i++) { const s = i < 8 ? d : w; uv.setXY(i, uv.getX(i) * Math.max(1, Math.round(s * 8 / k)) / 8, uv.getY(i) * Math.round(h * 8 / k) / 8); }
+    return mesh(b, [m, m, roof, roof, m, m], x, y + h / 2, z, g);
+  };
+  const spun = (g, r1, r2, h, m, y = 0) => { const c = new THREE.CylinderGeometry(r1, r2, h, 40), uv = c.attributes.uv; for (let i = 0; i < 82; i++) uv.setXY(i, uv.getX(i) * 3, uv.getY(i) * h); return mesh(c, [m, roof, roof], 0, y + h / 2, 0, g); };
+
+  /* the twisting tower in the middle */
+  const slabs = [];
+  site(0, -1.9, g => {
+    block(g, 1.5, .22, 1.5, F[3]);
+    const s = rr(1.02, 1.02, .3), gg = new THREE.ExtrudeGeometry(s, { depth: .1, bevelEnabled: false, curveSegments: 6 }), ge = new THREE.ExtrudeGeometry(rr(1.12, 1.12, .33), { depth: .035, bevelEnabled: false, curveSegments: 6 });
+    gg.rotateX(-Math.PI / 2); ge.rotateX(-Math.PI / 2);
+    const glass = std({ color: 0x1f728c, roughness: .25, emissive: 0xffbe55, emissiveIntensity: 0 }); lit.push(glass);
+    for (let i = 0; i < 30; i++) { const o = new THREE.Group(), k = 1 - .36 * (i / 29) ** 1.6; o.scale.set(k, 1, k); o.rotation.y = i * .062; mesh(gg, glass, 0, 0, 0, o); mesh(ge, i % 5 ? roof : gold, 0, .1, 0, o); o.userData.y = .22 + i * .135; g.add(o); slabs.push(o); }
+    const tip = new THREE.Group(); mesh(new THREE.CylinderGeometry(.012, .045, .8, 8), gold, 0, .4, 0, tip); tip.userData.y = .22 + 30 * .135; g.add(tip); slabs.push(tip);
+  });
+  site(-1.55, -2.75, g => { block(g, .95, 1.5, .9, F[0]); block(g, .7, .9, .68, F[0], 1.5); block(g, .42, .55, .42, F[0], 2.4); mesh(new THREE.BoxGeometry(.03, .5, .03), gold, 0, 3.2, 0, g); });
+  site(1.5, -2.8, g => { block(g, .82, 2.7, .82, F[1]); block(g, .9, .06, .9, gold, 2.7); block(g, .4, .2, .4, F[1], 2.76); });
+  site(-1.75, -1.35, g => { spun(g, .42, .42, 1.7, F[3]); spun(g, .47, .47, .06, gold, 1.7); spun(g, .26, .26, .16, F[3], 1.76); });
+  site(1.7, -1.4, g => { block(g, .36, 1.5, .8, F[2], 0, -.3); block(g, .36, 1.5, .8, F[2], 0, .3); block(g, .96, .3, .8, F[2], 1.5); });
+  site(-1.55, -.35, g => { block(g, 1.1, .5, .7, F[0]); block(g, .6, .34, .7, F[2], .5, -.25); });
+  site(1.55, -.35, g => { block(g, 1.15, .4, .7, F[3]); block(g, .7, .32, .5, F[1], .4, .1); });
+  site(.02, -.35, g => { [-.42, 0, .42].forEach((x, i) => { block(g, .32, .34 + (i % 2) * .1, .46, F[i === 1 ? 2 : 0], 0, x); }); });
+  site(-.85, -3.3, g => block(g, .5, 1.25, .45, F[2]));
+  site(.75, -3.3, g => block(g, .55, 1.7, .45, F[0]));
+
+  /* photo medallion, stands up from the card */
+  const pic = new Image(); pic.src = PHOTO; await pic.decode();
+  const medal = new THREE.Group(), RM = .82; medal.position.set(1.78, .055, 2.98); city.add(medal);
+  const rim = new THREE.CylinderGeometry(RM, RM, .1, 64); mesh(rim, gold, 0, 0, -RM, medal);
+  const pt = paintTex(480, 480, x => x.drawImage(pic, 0, 0, 480, 480)), pm = std({ map: pt, emissiveMap: pt, emissive: 0xffffff, emissiveIntensity: 0 });
+  const disc = mesh(new THREE.CircleGeometry(RM - .06, 64), pm, 0, .056, -RM, medal); disc.rotation.x = -Math.PI / 2; disc.castShadow = false;
+
+  /* palms */
+  const crown = new THREE.BufferGeometry(), P = [];
+  for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, b = a + .3, c = a - .3; P.push(0, 0, 0, Math.cos(c) * .1, .035, Math.sin(c) * .1, Math.cos(a) * .22, -.07, Math.sin(a) * .22, 0, 0, 0, Math.cos(a) * .22, -.07, Math.sin(a) * .22, Math.cos(b) * .1, .035, Math.sin(b) * .1); }
+  crown.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); crown.computeVertexNormals();
+  const leaf = std({ color: 0x4f8a45, side: THREE.DoubleSide, flatShading: true }), trunk = std({ color: 0x9a7444 }), stem = new THREE.CylinderGeometry(.014, .024, .34, 6);
+  [-2.2, -1.75, -1.3, -.85, -.4, .4, .85, 1.3, 1.75, 2.2].forEach((x, i) => site(x, .38 + (i % 2) * .06, g => { const k = .9 + rnd() * .35; g.userData.k = k; mesh(stem, trunk, 0, .17, 0, g); mesh(crown, leaf, 0, .34, 0, g).rotation.y = rnd() * 3; }));
+
+  /* cars on the ring road */
+  const lamp = std({ color: 0xfff2c0, emissive: 0xffe9a8, emissiveIntensity: 0 }), tail = std({ color: 0xc0392b, emissive: 0xff2a1a, emissiveIntensity: 0 }), cars = [];
+  [teal, gold, roof, teal, gold].forEach((m, i) => { const g = new THREE.Group(); mesh(new THREE.BoxGeometry(.26, .07, .13), m, 0, .06, 0, g); mesh(new THREE.BoxGeometry(.13, .06, .11), teal, -.01, .12, 0, g); mesh(new THREE.BoxGeometry(.012, .03, .11), lamp, .131, .06, 0, g); mesh(new THREE.BoxGeometry(.012, .03, .11), tail, -.131, .06, 0, g); g.userData.s = i / 5; city.add(g); cars.push(g); });
+  const X = 2.66, Z0 = -3.96, Z1 = .74, per = 2 * (2 * X + Z1 - Z0);
+  const drive = (g, s) => { let d = (s % 1) * per; const a = 2 * X, b = Z1 - Z0;
+    if (d < a) { g.position.set(-X + d, 0, Z1); g.rotation.y = 0; } else if ((d -= a) < b) { g.position.set(X, 0, Z1 - d); g.rotation.y = Math.PI / 2; } else if ((d -= b) < a) { g.position.set(X - d, 0, Z0); g.rotation.y = Math.PI; } else { d -= a; g.position.set(-X, 0, Z0 + d); g.rotation.y = -Math.PI / 2; } };
+
+  /* view */
+  const home = { th: -.2, ph: .74 }; let th = home.th - (still ? 0 : .35), ph = home.ph, vth = 0, dist = 24, tiltX = 0, tiltY = 0, drag = null, touched = 0;
+  const size = () => {
+    const w = innerWidth, h = innerHeight, wide = w >= 860, pan = document.querySelector('.panel'), pw = wide ? 360 + w * .06 : 0, ph = wide ? 0 : pan.offsetHeight + 10, top = wide ? 0 : 56;
+    R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(w, h, false);
+    const t = Math.tan(cam.fov * Math.PI / 360); cam.aspect = w / h;
+    dist = Math.max(8.7 * h / (2 * t * (w - pw)) + 2.6, (wide ? 10.9 : 9.8) * h / (2 * t * (h - ph - top)));
+    const dir = root.dir === 'rtl' ? 1 : -1; cam.setViewOffset(w, h, dir * pw / 2, (ph - top) / 2, w, h); cam.updateProjectionMatrix();
+  };
+  addEventListener('resize', size); new MutationObserver(size).observe(root, { attributes: true, attributeFilter: ['dir'] }); size();
+
+  const cv = $('c');
+  const tilt = e => { if (e.gamma == null) return; tiltX = Math.max(-30, Math.min(30, e.gamma)) * .009; tiltY = Math.max(-25, Math.min(25, e.beta - 45)) * .005; };
+  const DO = window.DeviceOrientationEvent; let asked = false;
+  if (DO && !DO.requestPermission) addEventListener('deviceorientation', tilt);
+  cv.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY, e.pointerId]; cv.setPointerCapture(e.pointerId); vth = 0; });
+  cv.addEventListener('pointermove', e => { if (!drag || drag[2] !== e.pointerId || qrOn) return; const dx = e.clientX - drag[0]; vth = -dx * .007; th += vth; ph = Math.max(.25, Math.min(1.45, ph + (e.clientY - drag[1]) * .005)); drag[0] = e.clientX; drag[1] = e.clientY; touched = performance.now(); });
+  const drop = () => drag = null; cv.addEventListener('pointerup', drop); cv.addEventListener('pointercancel', drop);
+  cv.addEventListener('click', () => { if (DO && DO.requestPermission && !asked) { asked = true; DO.requestPermission().then(r => r === 'granted' && addEventListener('deviceorientation', tilt)).catch(() => {}); } });
+  cv.addEventListener('keydown', e => { const k = { ArrowLeft: [-.15, 0], ArrowRight: [.15, 0], ArrowUp: [0, .08], ArrowDown: [0, -.08] }[e.key]; if (k) { th += k[0]; ph = Math.max(.25, Math.min(1.45, ph + k[1])); touched = performance.now(); e.preventDefault(); } });
+
+  /* loop */
+  const ob = t => t <= 0 ? .001 : t >= 1 ? 1 : 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2, sm = t => t * t * (3 - 2 * t), C = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);
+  let rise = 0, flip = 0, n = night ? 1 : 0, look = 0, last = 0;
+  function frame(now) {
+    const dt = last ? Math.min(.2, (now - last) / 1000) : .016; last = now;
+    if (still) { rise = qrOn ? 0 : 2.6; flip = qrOn ? 1 : 0; n = night ? 1 : 0; }
+    else {
+      if (qrOn) { rise = Math.max(0, rise - dt * 4.500); if (rise < .4) flip = Math.min(1, flip + dt * 1.300); }
+      else { flip = Math.max(0, flip - dt * 1.500); if (!flip) rise = Math.min(2.6, rise + dt); }
+      n += ((night ? 1 : 0) - n) * Math.min(1, dt * 3);
+    }
+    let lv = 0;
+    if (talk.on) { if (talk.an) { const b = new Uint8Array(64); talk.an.getByteFrequencyData(b); lv = b.reduce((a, c) => a + c, 0) / 64 / 110; } if (!lv) lv = .35 + .35 * Math.abs(Math.sin(now / 130) * Math.sin(now / 310)); }
+    talk.level += (Math.min(1, lv) - talk.level) * Math.min(1, dt * 14);
+    const hop = i => 1 + talk.level * .34 * Math.sin(now / 95 + i * 1.900);
+    medal.rotation.x = .42 * sm(Math.max(0, Math.min(1, (rise - 1) / .8))); pm.emissiveIntensity = .4 * n;
+    all.forEach((g, i) => { const k = g.userData.k || 1, v = i ? ob((rise - .25 - i * .07) / .8) : 1; g.scale.set(k, k * v * (still ? 1 : hop(i)), k); g.visible = i ? v > .01 : rise > .05; });
+    slabs.forEach((o, i) => { const t = Math.max(0, Math.min(1, (rise - .2 - i * .035) / .9)); o.position.y = o.userData.y * (1 - (1 - t) ** 3); o.visible = t > 0; });
+    slabs.forEach((o, i) => { if (i < 30) o.rotation.y = i * .062 * Math.min(1, rise / 2.2); });
+    cars.forEach(g => { g.visible = rise > 1.200; drive(g, g.userData.s + (still ? 0 : now * .000022)); });
+
+    const f = sm(flip); card.rotation.z = Math.PI * f; card.position.y = Math.sin(Math.PI * f) * 3.400;
+    lit.forEach((m, i) => m.emissiveIntensity = n * (i === lit.length - 1 ? .75 : .95)); lamp.emissiveIntensity = tail.emissiveIntensity = n * 1.500;
+    hemi.intensity = .62 - .3 * n * (1 - 1.6 * look); hemi.color = C(0xffffff, 0x9cc9dc, n); sun.intensity = .62 - .4 * n; sun.color = C(0xfff0d0, 0xa9d4ea, n);
+    sun.position.set(-7 + 13 * n, 11, 3.500 - 5 * n); glow.intensity = n * .9 * Math.min(1, rise / 2.6); shade.opacity = .24 + .2 * n; shade.color = C(0x5a3c00, 0x000a10, n);
+
+    if (!drag && !qrOn) { th += vth; vth *= .94; if (!touched || now - touched > 3500) { const goal = home.th + (still ? 0 : Math.sin(now / 3800) * .12), near = goal + Math.round((th - goal) / 6.2832) * 6.2832; th += (near - th) * Math.min(1, dt * 1.700); ph += (home.ph - ph) * Math.min(1, dt * 1.700); } }
+    if (qrOn) th -= Math.round(th / 6.2832) * 6.2832;
+    look += ((qrOn ? 1 : 0) - look) * (still ? 1 : Math.min(1, dt * 3.500));
+    const a = (th + tiltX) * (1 - look), e = Math.max(.2, Math.min(1.5, ph + tiltY)) * (1 - look) + 1.5 * look, d = dist, y = .95 * (1 - look);
+    cam.position.set(Math.sin(a) * Math.cos(e) * d, y + Math.sin(e) * d, Math.cos(a) * Math.cos(e) * d); cam.lookAt(0, y, 0);
+    R.render(scene, cam); requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+start().catch(e => { console.error(e); document.querySelector('.who').style.cssText = 'position:static;width:auto;height:auto;clip-path:none;margin-bottom:24px'; });
+}
+</script>
+</body>
+</html>
