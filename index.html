@@ -7,7 +7,7 @@
 <meta name="description" content="كارت محمد البشير، شركة عبد الله محمد بن سعيدان وأولاده العقارية">
 <meta name="theme-color" content="#ecc65c">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;700&display=swap" rel="stylesheet" media="print" id="fonts" onload="this.media='all';this.ok=1">
 <style>
 :root{--bg:#ecc65c;--ink:#0b3f52;--btn:#0b4a60;--btnink:#fff;--soft:rgba(11,63,82,.12)}
 :root.night{--bg:#06303f;--ink:#fff;--btn:#ecc65c;--btnink:#0b3f52;--soft:rgba(255,255,255,.14)}
@@ -32,9 +32,19 @@ h1{margin:0;font-size:46px;line-height:1.2;font-weight:700}
 .links>*{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 4px;font-size:13px;line-height:1.3}
 .links bdi{display:none}
 #save{width:100%;margin-top:8px;background:var(--btn);color:var(--btnink);font-weight:700;display:flex;gap:10px;align-items:center;justify-content:center;min-height:54px}
+#flat{position:fixed;z-index:1;inset:76px 16px calc(236px + env(safe-area-inset-bottom));display:grid;place-items:center;pointer-events:none;transition:opacity .5s}
+.live #flat{opacity:0;visibility:hidden}
+#flat>div{background:#fff;color:#0b4a60;border-radius:22px;padding:22px 24px;width:min(290px,100%);text-align:center;box-shadow:0 14px 0 -6px rgba(60,40,0,.18);line-height:1.4}
+#flat img{display:block;margin:auto}#flat img:not([src]){display:none}
+#pic{width:104px;height:104px;border-radius:50%;border:4px solid #d9a92c;margin-bottom:10px!important}
+#mark{width:130px;margin-top:14px!important}
+#flat b{display:block;font-size:25px}#flat span{font-size:15px}
+#code{display:none}#code svg{width:100%;height:auto;stroke:none;display:block}
+#flat.q #code{display:block}#flat.q .id{display:none}
 #toast{position:fixed;z-index:5;top:calc(76px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-12px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.3s;width:max-content;max-width:90vw;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 @media(min-width:860px){
+ #flat{inset:0;inset-inline:calc(360px + 8vw) 3vw}
  .panel{inset-inline:6vw auto;top:0;bottom:0;margin:0;padding:0;width:360px;display:flex;flex-direction:column;justify-content:center}
  .who{position:static;width:auto;height:auto;clip-path:none;margin-bottom:28px}
  .links>*,.links>:nth-child(n+5){grid-column:span 6}
@@ -48,6 +58,8 @@ h1{margin:0;font-size:46px;line-height:1.2;font-weight:700}
 </head>
 <body>
 <canvas id="c" tabindex="0" role="img" aria-label="كارت شخصي مجسم تطلع منه مدينة"></canvas>
+
+<div id="flat"><div><div class="id"><img id="pic" alt=""><b></b><span></span><img id="mark" alt="Saedan"></div><div id="code"></div></div></div>
 
 <div class="top">
   <button id="share" aria-label="مشاركة"><svg viewBox="0 0 24 24"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
@@ -77,10 +89,6 @@ const CARD = {
 };
 /* ============================================== */
 </script>
-<script src="logo.js"></script>
-<script src="photo.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id), root = document.documentElement;
@@ -136,6 +144,7 @@ function paint() {
   root.lang = lang; root.dir = lang === 'ar' ? 'rtl' : 'ltr';
   $('name').textContent = document.title = c.name;
   $('dept').textContent = c.title || c.dept; $('org').textContent = c.org;
+  $('flat').querySelector('b').textContent = c.name; $('flat').querySelector('span').textContent = c.title || c.dept; $('flat').classList.toggle('q', qrOn);
   $('lang').textContent = t.other; $('lang').setAttribute('aria-label', lang === 'ar' ? 'English' : 'العربية');
   $('save').querySelector('span').textContent = t.save;
   $('links').replaceChildren(...[
@@ -190,7 +199,7 @@ paint();
 /* ---------- 3D ---------- */
 async function start() {
   const logo = new Image(); logo.src = LOGO;
-  await Promise.all([logo.decode(), ...['400', '500', '700'].map(w => document.fonts.load(w + ' 40px Alexandria', 'محمد Mo').catch(() => {}))]);
+  await Promise.all([logo.decode(), ...['400', '500', '700'].map(w => Promise.race([document.fonts.load(w + ' 40px Alexandria', 'محمد Mo').catch(() => {}), wait(3000)]))]);
 
   const R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, alpha: true });
   R.outputEncoding = THREE.sRGBEncoding; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -237,8 +246,7 @@ async function start() {
   const back = new THREE.Group(); back.rotation.z = Math.PI; card.add(back);
   back.add(face(paintTex(1200, 1720, x => {
     x.fillStyle = '#fff'; x.fillRect(0, 0, 1200, 1720);
-    qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
-    const q = qrcode(0, 'M'); q.addData(vcard(true)); q.make();
+    const q = makeQR();
     const n = q.getModuleCount(), s = Math.floor(960 / n), o = (1200 - n * s) / 2; x.fillStyle = '#0b3f52';
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) x.fillRect(o + c * s, 130 + r * s, s, s);
     x.textAlign = 'center'; x.direction = 'rtl'; put(x, T.ar.scan, 1225, 56, 700, '#0b4a60'); x.direction = 'ltr'; put(x, T.en.scan, 1300, 40, 400, '#0b4a60');
@@ -358,11 +366,20 @@ async function start() {
     look += ((qrOn ? 1 : 0) - look) * (still ? 1 : Math.min(1, dt * 3.500));
     const a = (th + tiltX) * (1 - look), e = Math.max(.2, Math.min(1.5, ph + tiltY)) * (1 - look) + 1.5 * look, d = dist, y = .95 * (1 - look);
     cam.position.set(Math.sin(a) * Math.cos(e) * d, y + Math.sin(e) * d, Math.cos(a) * Math.cos(e) * d); cam.lookAt(0, y, 0);
-    R.render(scene, cam); requestAnimationFrame(frame);
+    R.render(scene, cam); root.classList.add('live'); requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 }
-start().catch(e => { console.error(e); document.querySelector('.who').style.cssText = 'position:static;width:auto;height:auto;clip-path:none;margin-bottom:24px'; });
+/* ---------- loading: details first, city after ---------- */
+function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
+function makeQR() { qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8']; const q = qrcode(0, 'M'); q.addData(vcard(true)); q.make(); return q; }
+const one = src => new Promise((ok, no) => { const s = document.createElement('script'), t = setTimeout(() => no(src), 15000); s.src = src; s.onload = () => { clearTimeout(t); ok(); }; s.onerror = () => { clearTimeout(t); no(src); }; document.head.append(s); });
+const load = async (has, ...list) => { for (const src of list) { try { await one(src); } catch (e) {} if (window[has]) return; } throw new Error('not loaded: ' + has); };
+const photo = load('PHOTO', 'photo.js').then(() => $('pic').src = PHOTO), mark = load('LOGO', 'logo.js').then(() => $('mark').src = LOGO);
+const code = load('qrcode', 'qrcode.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js').then(() => $('code').innerHTML = makeQR().createSvgTag({ cellSize: 4, margin: 0, scalable: true }));
+const three = load('THREE', 'three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js', 'https://unpkg.com/three@0.149.0/build/three.min.js');
+const fonts = Promise.race([new Promise(r => { const l = $('fonts'); if (l.ok) r(); l.addEventListener('load', r); l.addEventListener('error', r); }), wait(4000)]);
+Promise.all([photo, mark, code, three, fonts]).then(start).catch(e => console.warn('3D off:', e));
 }
 </script>
 </body>
