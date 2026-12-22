@@ -57,7 +57,7 @@ h1{margin:0;font-size:46px;line-height:1.2;font-weight:700}
 </style>
 </head>
 <body>
-<canvas id="c" tabindex="0" role="img" aria-label="كارت شخصي مجسم تطلع منه مدينة"></canvas>
+<canvas id="c" tabindex="0" role="img" aria-label="كارت شخصي مجسم تطلع منه معالم مدينة الرياض"></canvas>
 
 <div id="flat"><div><div class="id"><img id="pic" alt=""><b></b><span></span><img id="mark" alt="Saedan"></div><div id="code"></div></div></div>
 
@@ -254,7 +254,7 @@ async function start() {
   })));
 
   /* city */
-  const lit = [], city = new THREE.Group(); city.position.y = TH / 2; card.add(city);
+  const lit = [], neon = [], city = new THREE.Group(); city.position.y = TH / 2; card.add(city);
   const facade = (wall, glass, cols, fin) => {
     const N = 8, on = Array.from({ length: N * N }, () => rnd() < .55 ? (rnd() < .5 ? '#ffd27a' : '#ffb545') : '#0a1a20');
     const draw = night => x => { x.fillStyle = night ? '#000' : wall; x.fillRect(0, 0, 256, 256); for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { x.fillStyle = night ? on[r * N + c] : glass; fin ? x.fillRect(c * 32 + 3, r * 32 + 5, 26, 22) : x.fillRect(c * 32 + 8, r * 32 + 7, 16, 19); } };
@@ -273,25 +273,79 @@ async function start() {
   };
   const spun = (g, r1, r2, h, m, y = 0) => { const c = new THREE.CylinderGeometry(r1, r2, h, 40), uv = c.attributes.uv; for (let i = 0; i < 82; i++) uv.setXY(i, uv.getX(i) * 3, uv.getY(i) * h); return mesh(c, [m, roof, roof], 0, y + h / 2, 0, g); };
 
-  /* the twisting tower in the middle */
-  const slabs = [];
-  site(0, -1.9, g => {
-    block(g, 1.5, .22, 1.5, F[3]);
-    const s = rr(1.02, 1.02, .3), gg = new THREE.ExtrudeGeometry(s, { depth: .1, bevelEnabled: false, curveSegments: 6 }), ge = new THREE.ExtrudeGeometry(rr(1.12, 1.12, .33), { depth: .035, bevelEnabled: false, curveSegments: 6 });
-    gg.rotateX(-Math.PI / 2); ge.rotateX(-Math.PI / 2);
-    const glass = std({ color: 0x1f728c, roughness: .25, emissive: 0xffbe55, emissiveIntensity: 0 }); lit.push(glass);
-    for (let i = 0; i < 30; i++) { const o = new THREE.Group(), k = 1 - .36 * (i / 29) ** 1.6; o.scale.set(k, 1, k); o.rotation.y = i * .062; mesh(gg, glass, 0, 0, 0, o); mesh(ge, i % 5 ? roof : gold, 0, .1, 0, o); o.userData.y = .22 + i * .135; g.add(o); slabs.push(o); }
-    const tip = new THREE.Group(); mesh(new THREE.CylinderGeometry(.012, .045, .8, 8), gold, 0, .4, 0, tip); tip.userData.y = .22 + 30 * .135; g.add(tip); slabs.push(tip);
+  /* Riyadh */
+  const slabs = [], mud = std({ color: 0xcf9f68 }), mud2 = std({ color: 0xb98550 }), wood = std({ color: 0x5b3a1e }), steel = std({ color: 0xe9eef0, roughness: .45 });
+  const bend = (m, fn) => { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const v = fn(p.getX(i), p.getY(i), p.getZ(i)); p.setXYZ(i, v[0], v[1], v[2]); } m.geometry.computeVertexNormals(); return m; };
+
+  /* Kingdom Centre: oval plan, open arch at the top, bridge across */
+  site(0, -1.95, g => {
+    const glass = std({ color: 0x6fa9bd, roughness: .25, emissive: 0xffc566, emissiveIntensity: 0 }); lit.push(glass);
+    const N = 40, lh = .098, top = N * lh, base = .2, open = y => y < .64 ? 0 : .4 * Math.sqrt((y - .64) / .36), side = y => .68 * (1 - .1 * y * y);
+    block(g, 1.7, base, 1.05, F[3]);
+    const cut = (a, b, o) => [1, -1].slice(0, o ? 2 : 1).map(d => { const s = new THREE.Shape(), m = o ? Math.acos(o / a) : Math.PI; for (let k = 0; k <= 28; k++) { const q = -m + 2 * m * k / 28, x = d * a * Math.cos(q), y = b * Math.sin(q); k ? s.lineTo(x, y) : s.moveTo(x, y); } s.closePath(); return s; });
+    const slab = (y, h, grow) => { const e = new THREE.ExtrudeGeometry(cut(side(y) + grow, .33 + grow, open(y)), { depth: h, bevelEnabled: false }); e.rotateX(-Math.PI / 2); return e; };
+    for (let i = 0; i < N; i++) { const o = new THREE.Group(), y = i / (N - 1); mesh(slab(y, lh * .74, 0), glass, 0, 0, 0, o); mesh(slab(y, lh * .26, .014), steel, 0, lh * .74, 0, o); o.userData.y = base + i * lh; g.add(o); slabs.push(o); }
+    const cap = new THREE.Group(), w = side(1) + .014; mesh(new THREE.BoxGeometry(open(1) * 2 + .1, .1, .2), steel, 0, -.06, 0, cap);
+    const arch = std({ color: 0xf4f7f7, emissive: 0x3fe08f, emissiveIntensity: 0 }); neon.push(arch);
+    for (const z of [.3, -.3]) { const pts = []; for (let k = -16; k <= 16; k++) { const x = .4 * k / 16, y = .64 + .36 * (x / .4) ** 2; pts.push(new THREE.Vector3(x, (y - 1) * top, Math.sign(z) * .335 * Math.sqrt(1 - (x / side(y)) ** 2))); } mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, .022, 6), arch, 0, 0, 0, cap); }
+    cap.userData.y = base + top; g.add(cap); slabs.push(cap);
   });
-  site(-1.55, -2.75, g => { block(g, .95, 1.5, .9, F[0]); block(g, .7, .9, .68, F[0], 1.5); block(g, .42, .55, .42, F[0], 2.4); mesh(new THREE.BoxGeometry(.03, .5, .03), gold, 0, 3.2, 0, g); });
-  site(1.5, -2.8, g => { block(g, .82, 2.7, .82, F[1]); block(g, .9, .06, .9, gold, 2.7); block(g, .4, .2, .4, F[1], 2.76); });
-  site(-1.75, -1.35, g => { spun(g, .42, .42, 1.7, F[3]); spun(g, .47, .47, .06, gold, 1.7); spun(g, .26, .26, .16, F[3], 1.76); });
-  site(1.7, -1.4, g => { block(g, .36, 1.5, .8, F[2], 0, -.3); block(g, .36, 1.5, .8, F[2], 0, .3); block(g, .96, .3, .8, F[2], 1.5); });
-  site(-1.55, -.35, g => { block(g, 1.1, .5, .7, F[0]); block(g, .6, .34, .7, F[2], .5, -.25); });
-  site(1.55, -.35, g => { block(g, 1.15, .4, .7, F[3]); block(g, .7, .32, .5, F[1], .4, .1); });
-  site(.02, -.35, g => { [-.42, 0, .42].forEach((x, i) => { block(g, .32, .34 + (i % 2) * .1, .46, F[i === 1 ? 2 : 0], 0, x); }); });
-  site(-.85, -3.3, g => block(g, .5, 1.25, .45, F[2]));
-  site(.75, -3.3, g => block(g, .55, 1.7, .45, F[0]));
+
+  /* Al Faisaliah: four curved beams, golden globe */
+  site(1.5, -2, g => {
+    const h = 3.5, r = y => .62 * Math.pow(1 - Math.pow(Math.max(0, Math.min(1, y)), 1.75), .95);
+    block(g, 1.15, .16, 1.15, F[0]);
+    const c = new THREE.CylinderGeometry(1, 1, h * .7, 4, 22, true), p = c.attributes.position, uv = c.attributes.uv;
+    for (let i = 0; i < p.count; i++) { const y = (p.getY(i) + h * .35) / h, k = r(y) * .95; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); uv.setXY(i, uv.getX(i) * 3, uv.getY(i) * 2.500); }
+    c.rotateY(Math.PI / 4); c.computeVertexNormals(); mesh(c, F[1], 0, .16 + h * .35, 0, g);
+    const lid = r(.7) * .95 * Math.SQRT2; mesh(new THREE.BoxGeometry(lid, .03, lid), steel, 0, .16 + h * .7, 0, g);
+    for (let q = 0; q < 4; q++) { const a = Math.PI / 4 + q * Math.PI / 2, pts = []; for (let k = 0; k <= 24; k++) { const y = k / 24; pts.push(new THREE.Vector3(Math.cos(a) * r(y), y * h, Math.sin(a) * r(y))); } mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 30, .026, 6), steel, 0, .16, 0, g); }
+    for (const y of [.25, .48]) { const w = r(y) * Math.SQRT2 + .03; mesh(new THREE.BoxGeometry(w, .05, w), steel, 0, .16 + h * y, 0, g); }
+    const ball = std({ color: 0xe9b52f, metalness: .35, roughness: .25, emissive: 0xffb52e, emissiveIntensity: 0, flatShading: true }); neon.push(ball);
+    mesh(new THREE.IcosahedronGeometry(.205, 2), ball, 0, .16 + h * .8, 0, g);
+    mesh(new THREE.CylinderGeometry(.008, .03, .5, 8), steel, 0, .16 + h + .18, 0, g);
+  });
+
+  /* PIF tower and the KAFD cluster */
+  const gem = (g, r1, r2, h, m, tilt, twist) => { const c = new THREE.CylinderGeometry(r1, r2, h, 6, 5).toNonIndexed(), uv = c.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 3, uv.getY(i) * h * .8); const o = mesh(c, m, 0, h / 2, 0, g);
+    return bend(o, (x, y, z) => { const k = y / h + .5, a = k * twist, q = 1 + .1 * Math.sin(k * Math.PI), X = (x * Math.cos(a) - z * Math.sin(a)) * q, Z = (x * Math.sin(a) + z * Math.cos(a)) * q; return [X, y + (k > .99 ? X * tilt : 0), Z]; }); };
+  site(-1.45, -2.75, g => { block(g, 1, .14, .95, F[3]); gem(g, .27, .43, 4.500, F[1], .9, .5); mesh(new THREE.CylinderGeometry(.008, .02, .5, 6), steel, 0, 4.650, 0, g); });
+  const lean = (g, w, h, d, m, k) => { const b = block(g, w, h, d, m); return bend(b, (x, y, z) => [y > 0 ? x * .86 : x, y > 0 ? y + x * k : y, z]); };
+  site(-2, -1.65, g => { lean(g, .5, 1.75, .5, F[3], .8); });
+  site(-1.3, -1.5, g => { lean(g, .46, 1.25, .46, F[1], -.9); });
+  site(-.72, -3.4, g => { lean(g, .5, 2.300, .4, F[3], -.7); });
+
+  /* TV tower */
+  site(1.12, -3.4, g => {
+    mesh(new THREE.CylinderGeometry(.07, .15, 2.200, 12), roof, 0, 1.1, 0, g);
+    mesh(new THREE.CylinderGeometry(.27, .09, .22, 8), gold, 0, 2.280, 0, g); mesh(new THREE.CylinderGeometry(.27, .27, .1, 8), F[1], 0, 2.440, 0, g); mesh(new THREE.CylinderGeometry(.07, .27, .2, 8), gold, 0, 2.590, 0, g);
+    mesh(new THREE.CylinderGeometry(.01, .04, .9, 8), steel, 0, 3.1, 0, g);
+  });
+  site(1.95, -3.35, g => block(g, .55, 1.1, .45, F[0]));
+
+  /* Al Masmak fort */
+  const teeth = (g, n, fn, y, m) => { for (let i = 0; i < n; i++) { const [x, z] = fn(i / n); mesh(tooth, m, x, y, z, g); } }, tooth = new THREE.ConeGeometry(.034, .075, 4);
+  const slot = (g, x, y, z) => mesh(new THREE.BoxGeometry(.035, .06, .02), wood, x, y, z, g);
+  site(0, -.42, g => {
+    const w = 1.25, d = .78, h = .44;
+    for (const [x, z, a, b] of [[0, d / 2, w, .1], [0, -d / 2, w, .1], [w / 2, 0, .1, d], [-w / 2, 0, .1, d]]) mesh(new THREE.BoxGeometry(a, h, b), mud, x, h / 2, z, g);
+    mesh(new THREE.BoxGeometry(w, .2, d), mud2, 0, .1, 0, g); mesh(new THREE.BoxGeometry(.34, .5, .3), mud, .25, .25, -.12, g);
+    teeth(g, 11, t => [-w / 2 + .11 + t * (w - .1), d / 2], h + .03, mud);
+    for (const x of [-1, 1]) for (const z of [-1, 1]) { mesh(new THREE.CylinderGeometry(.13, .18, .66, 16), mud, x * w / 2, .33, z * d / 2, g); teeth(g, 8, t => [x * w / 2 + Math.cos(t * 6.283) * .105, z * d / 2 + Math.sin(t * 6.283) * .105], .69, mud); slot(g, x * w / 2, .45, z * d / 2 + .15); }
+    mesh(new THREE.BoxGeometry(.2, .27, .04), wood, 0, .135, d / 2 + .05, g); mesh(new THREE.BoxGeometry(.28, .33, .03), mud2, 0, .165, d / 2 + .04, g);
+    for (const x of [-.4, -.24, .24, .4]) slot(g, x, .3, d / 2 + .05);
+  });
+
+  /* old mud houses, Diriyah style */
+  site(-1.55, -.42, g => {
+    for (const [x, z, w, h, d] of [[-.36, .02, .42, .4, .5], [.06, -.12, .4, .6, .42], [.42, .06, .36, .34, .46]]) {
+      mesh(new THREE.BoxGeometry(w, h, d), h > .5 ? mud2 : mud, x, h / 2, z, g);
+      for (const a of [-1, 1]) for (const b of [-1, 1]) mesh(tooth, roof, x + a * (w / 2 - .03), h + .03, z + b * (d / 2 - .03), g);
+      for (const a of [-.1, 0, .1]) slot(g, x + a, h * .68, z + d / 2);
+      mesh(new THREE.BoxGeometry(.09, .16, .02), wood, x, .08, z + d / 2, g);
+    }
+  });
+  site(1.55, -.42, g => { block(g, 1.1, .36, .66, F[0]); block(g, .62, .3, .46, F[1], .36, .12); });
 
   /* photo medallion, stands up from the card */
   const pic = new Image(); pic.src = PHOTO; await pic.decode();
@@ -352,12 +406,11 @@ async function start() {
     const hop = i => 1 + talk.level * .34 * Math.sin(now / 95 + i * 1.900);
     medal.rotation.x = .42 * sm(Math.max(0, Math.min(1, (rise - 1) / .8))); pm.emissiveIntensity = .4 * n;
     all.forEach((g, i) => { const k = g.userData.k || 1, v = i ? ob((rise - .25 - i * .07) / .8) : 1; g.scale.set(k, k * v * (still ? 1 : hop(i)), k); g.visible = i ? v > .01 : rise > .05; });
-    slabs.forEach((o, i) => { const t = Math.max(0, Math.min(1, (rise - .2 - i * .035) / .9)); o.position.y = o.userData.y * (1 - (1 - t) ** 3); o.visible = t > 0; });
-    slabs.forEach((o, i) => { if (i < 30) o.rotation.y = i * .062 * Math.min(1, rise / 2.2); });
+    slabs.forEach((o, i) => { const t = Math.max(0, Math.min(1, (rise - .2 - i * .026) / .9)); o.position.y = o.userData.y * (1 - (1 - t) ** 3); o.visible = t > 0; });
     cars.forEach(g => { g.visible = rise > 1.200; drive(g, g.userData.s + (still ? 0 : now * .000022)); });
 
     const f = sm(flip); card.rotation.z = Math.PI * f; card.position.y = Math.sin(Math.PI * f) * 3.400;
-    lit.forEach((m, i) => m.emissiveIntensity = n * (i === lit.length - 1 ? .75 : .95)); lamp.emissiveIntensity = tail.emissiveIntensity = n * 1.500;
+    lit.forEach((m, i) => m.emissiveIntensity = n * (i === lit.length - 1 ? .75 : .95)); neon.forEach(m => m.emissiveIntensity = n * .85); lamp.emissiveIntensity = tail.emissiveIntensity = n * 1.500;
     hemi.intensity = .62 - .3 * n * (1 - 1.6 * look); hemi.color = C(0xffffff, 0x9cc9dc, n); sun.intensity = .62 - .4 * n; sun.color = C(0xfff0d0, 0xa9d4ea, n);
     sun.position.set(-7 + 13 * n, 11, 3.500 - 5 * n); glow.intensity = n * .9 * Math.min(1, rise / 2.6); shade.opacity = .24 + .2 * n; shade.color = C(0x5a3c00, 0x000a10, n);
 
